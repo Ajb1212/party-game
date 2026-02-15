@@ -42,3 +42,10 @@ export type GameSettings = {
     assistants: boolean;
   };
 };
+
+export type RoundState = {
+  word: string;
+  imposterIndices: number[];
+  currentPlayerIndex: number;
+  revealed: boolean;
+};

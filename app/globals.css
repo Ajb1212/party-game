@@ -12,3 +12,12 @@ html, body {
 
 /* Prevent text selection while dragging (we also set body userSelect in code) */
 .no-select { user-select: none; -webkit-user-select: none; }
+
+/* Flashing arrow for reveal card */
+@keyframes flash-bounce {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.5; transform: translateY(-6px); }
+}
+.arrow-flash {
+  animation: flash-bounce 1.2s ease-in-out infinite;
+}
