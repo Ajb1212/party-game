@@ -207,11 +207,11 @@ export default function GameSetupPage({ params }: { params: { id: string } }) {
 
           <button
             type="button"
-            className="rounded-2xl border px-4 py-3 bg-zinc-900/60 border-zinc-800 flex items-center justify-between hover:bg-zinc-900/80 transition"
+            className="rounded-2xl border px-4 py-3 bg-zinc-900/60 border-zinc-800 flex items-center justify-between gap-3 hover:bg-zinc-900/80 transition"
             onClick={toggleRandomImposters}
             aria-pressed={settings.randomImposters}
           >
-            <div className="text-left">
+            <div className="text-left flex-1 min-w-0">
               <div className="text-sm font-semibold">Random amount of imposters</div>
               <div className="text-xs text-zinc-300 mt-1">If enabled, imposters are chosen randomly</div>
             </div>

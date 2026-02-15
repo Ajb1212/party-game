@@ -158,12 +158,15 @@ export default function HomePage() {
     setDragOffset(0);
   }, [dragOffset, pageIndex, totalPages, goToPage]);
 
+  // Strip slides horizontally: next page (higher index) sits to the right and slides in from the right;
+  // previous page (lower index) sits to the left and slides in from the left.
   const slidePercent = totalPages > 0 ? (clampedPageIndex / totalPages) * 100 : 0;
-  const slideStyle = {
+  const slideStyle: React.CSSProperties = {
     transform: isDragging
       ? `translateX(calc(-${slidePercent}% + ${dragOffset}px))`
       : `translateX(-${slidePercent}%)`,
-    transition: isDragging ? "none" : "transform 0.35s cubic-bezier(0.32, 0.72, 0, 1)",
+    transition: isDragging ? "none" : "transform 0.4s cubic-bezier(0.32, 0.72, 0, 1)",
+    willChange: isDragging ? "transform" : "auto",
   };
 
   return (
@@ -237,11 +240,19 @@ export default function HomePage() {
                   </div>
                 ) : (
                   <div
-                    className="absolute inset-0 flex"
-                    style={{ ...slideStyle, width: `${totalPages * 100}%` }}
+                    className="absolute left-0 top-0 bottom-0 flex"
+                    style={{
+                      ...slideStyle,
+                      width: `${totalPages * 100}%`,
+                      minWidth: `${totalPages * 100}%`,
+                    }}
                   >
                     {filtered.map((g) => (
-                      <div key={g.id} className="flex-none" style={{ width: `${100 / totalPages}%` }}>
+                      <div
+                        key={g.id}
+                        className="flex-none h-full"
+                        style={{ width: `${100 / totalPages}%`, minWidth: `${100 / totalPages}%` }}
+                      >
                         <div className="h-full px-0.5">
                           <SingleGameCard game={g} onOpen={() => onCardOpen(g)} />
                         </div>
