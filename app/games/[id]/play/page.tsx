@@ -9,6 +9,9 @@ import { useGameStore } from "@/components/game-store";
 import type { RoundState } from "@/lib/types";
 
 const REVEAL_THRESHOLD_RATIO = 0.4;
+const DROP_GRAVITY = 3800;       // px/s² — heavy fall, fast drop
+const DROP_RESTITUTION = 0.52;   // low = few bounces, quick settle
+const DROP_VEL_THRESHOLD = 18;   // px/s — stop when slower than this
 
 export default function GamePlayPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -30,8 +33,10 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
   const setRoundForGameRef = useRef(setRoundForGame);
   const setDragYStateRef = useRef(setDragY);
   const setIsDroppingRef = useRef(setIsDropping);
+  const setDropFromYRef = useRef(setDropFromY);
   setDragYStateRef.current = setDragY;
   setIsDroppingRef.current = setIsDropping;
+  setDropFromYRef.current = setDropFromY;
 
   setRoundForGameRef.current = setRoundForGame;
   dragYRef.current = dragY;
@@ -62,6 +67,44 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
       : Math.min(settings.imposters, maxImposters);
     initRoundForGame(game.id, players.length, imposterCount);
   }, [game.id, players.length, round, settings.randomImposters, settings.imposters, initRoundForGame]);
+
+  useEffect(() => {
+    if (!isDropping) return;
+
+    const posRef = { current: dropFromY };
+    const velRef = { current: 0 };
+    let lastT: number | null = null;
+    let rafId: number;
+
+    const step = (t: number) => {
+      if (lastT == null) lastT = t;
+      const dt = Math.min(0.033, (t - lastT) / 1000);
+      lastT = t;
+
+      velRef.current += DROP_GRAVITY * dt;
+      posRef.current += velRef.current * dt;
+
+      if (posRef.current > 0) {
+        posRef.current = 0;
+        if (velRef.current > 0) {
+          velRef.current = -velRef.current * DROP_RESTITUTION;
+          if (Math.abs(velRef.current) < DROP_VEL_THRESHOLD) velRef.current = 0;
+        }
+      }
+
+      setDragY(posRef.current);
+
+      if (posRef.current >= 0 && Math.abs(velRef.current) < DROP_VEL_THRESHOLD) {
+        setDragY(0);
+        setIsDroppingRef.current(false);
+        return;
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [isDropping, dropFromY]);
 
   useEffect(() => {
     function onMove(e: PointerEvent) {
@@ -95,7 +138,8 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
       dragYRef.current = 0;
 
       if (currentDragY < 0) {
-        setDropFromY(currentDragY);
+        setDropFromYRef.current(currentDragY);
+        setDragYStateRef.current(currentDragY);
         setIsDroppingRef.current(true);
       } else {
         setDragYStateRef.current(0);
@@ -114,12 +158,12 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
-    if (activePointerIdRef.current != null) return;
+    if (activePointerIdRef.current != null || isDropping) return;
     activePointerIdRef.current = e.pointerId;
     dragStartYRef.current = e.clientY;
     dragStartOffsetRef.current = dragYRef.current;
     setIsDragging(true);
-  }, []);
+  }, [isDropping]);
 
   function passToNext() {
     if (!game || !currentRound) return;
@@ -196,24 +240,11 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
             {/* The only card: draggable lid — drag up to reveal what’s underneath; z-50 so it stays on top when dragged */}
             <div
               className="absolute inset-0 z-[100] flex flex-col rounded-3xl border-2 border-zinc-700 bg-zinc-900 shadow-xl"
-              style={
-                isDropping
-                  ? {
-                      ["--drop-from" as string]: `${dropFromY}px`,
-                      animation: "cover-drop-bounce 1s linear forwards",
-                    }
-                  : {
-                      transform: `translateY(${dragY}px)`,
-                      transition: isDragging ? "none" : "transform 0.3s ease-out",
-                    }
-              }
-              onPointerDown={handlePointerDown}
-              onAnimationEnd={(e) => {
-                if (e.animationName === "cover-drop-bounce") {
-                  setIsDropping(false);
-                  setDragY(0);
-                }
+              style={{
+                transform: `translateY(${dragY}px)`,
+                transition: isDragging || isDropping ? "none" : "transform 0.2s ease-out",
               }}
+              onPointerDown={handlePointerDown}
             >
               <div className="flex-1 flex items-center justify-center px-4">
                 <p className="text-2xl font-semibold text-zinc-100 text-center">{currentPlayer.name}</p>
