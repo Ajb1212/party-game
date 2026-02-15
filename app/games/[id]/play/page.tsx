@@ -242,7 +242,7 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
 
   return (
     <MobileShell>
-      <div className="flex-1 px-4 pt-6 pb-8 flex flex-col min-h-0">
+      <div className={`flex-1 px-4 pt-6 flex flex-col min-h-0 ${showPassButton ? "pb-24" : "pb-8"}`}>
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -295,10 +295,14 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
               </div>
             </div>
           </div>
+        </div>
+      </div>
 
-          {showPassButton ? (
+      {showPassButton ? (
+        <div className="absolute left-0 right-0 bottom-0 backdrop-blur bg-zinc-950/80">
+          <div className="px-4 py-4">
             <Button
-              className="mt-6 w-full max-w-sm rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
+              className="w-full rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
               onClick={() => {
                 if (isLastPlayer) {
                   setRoundForGame(game.id, { ...currentRound, allRevealed: true });
@@ -310,9 +314,10 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
             >
               {isLastPlayer ? "Start game" : "Pass to next"}
             </Button>
-          ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
+
       <ExitConfirmModal
         open={showExitConfirm}
         onClose={closeExitConfirm}
