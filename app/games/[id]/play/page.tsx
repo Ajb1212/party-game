@@ -254,16 +254,18 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
             className="w-full max-w-sm aspect-[3/4] max-h-[70dvh] rounded-3xl relative touch-none select-none"
             style={{ minHeight: 280 }}
           >
-            {/* Under the card: just page background and the word (no border, no box) */}
+            {/* Under the card: word in lower-middle so it sits in the middle of the visible part as the cover moves */}
             <div
-              className="absolute inset-0 bg-zinc-950 flex flex-col items-center justify-end pb-16 px-6 rounded-3xl"
+              className="absolute inset-0 bg-zinc-950 flex flex-col items-center justify-center px-6 rounded-3xl"
               aria-hidden="true"
             >
-              {isImposter ? (
-                <p className="text-xl font-bold text-center text-amber-400">You are the imposter</p>
-              ) : (
-                <p className="text-2xl font-bold text-center text-zinc-50">{currentRound.word}</p>
-              )}
+              <div className="mt-16">
+                {isImposter ? (
+                  <p className="text-xl font-bold text-center text-amber-400">You are the imposter</p>
+                ) : (
+                  <p className="text-2xl font-bold text-center text-zinc-50">{currentRound.word}</p>
+                )}
+              </div>
             </div>
 
             {/* The only card: draggable lid — drag up to reveal what’s underneath; z-50 so it stays on top when dragged */}
