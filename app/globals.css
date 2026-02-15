@@ -21,3 +21,22 @@ html, body {
 .arrow-flash {
   animation: flash-bounce 1.2s ease-in-out infinite;
 }
+
+/*
+ * Cover drop: object falls from height (gravity = slow start, fast impact), then bounces.
+ * Linear timing; keyframe spacing creates the acceleration.
+ */
+@keyframes cover-drop-bounce {
+  /* Fall: ~85% of animation. Early keyframes close together = slow; late = fast into impact */
+  0%   { transform: translateY(var(--drop-from, 0)); }
+  45%  { transform: translateY(calc(var(--drop-from) * 0.72)); }
+  65%  { transform: translateY(calc(var(--drop-from) * 0.35)); }
+  80%  { transform: translateY(calc(var(--drop-from) * 0.06)); }
+  88%  { transform: translateY(0); }
+  /* Impact: squash then bounce up, smaller bounces, settle */
+  90%  { transform: translateY(12px); }
+  93%  { transform: translateY(-24px); }
+  95.5% { transform: translateY(7px); }
+  97.5% { transform: translateY(-5px); }
+  100% { transform: translateY(0); }
+}
