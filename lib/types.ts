@@ -26,7 +26,10 @@ export type CategoryKey =
   | "animals"
   | "objects"
   | "food"
-  | "countries";
+  | "countries"
+  | "bodyParts"
+  | "sports"
+  | "movies";
 
 export type GameSettings = {
   selectedCategories: CategoryKey[];

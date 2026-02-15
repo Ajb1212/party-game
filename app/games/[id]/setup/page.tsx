@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { ArrowLeft, Briefcase, Lock, MapPin, Minus, Package, PawPrint, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, Briefcase, Film, Globe, Hand, Lock, MapPin, Minus, Package, PawPrint, Plus, Sparkles, Trophy, UtensilsCrossed } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getGame } from "@/lib/games";
 import type { CategoryKey, GameSettings } from "@/lib/types";
@@ -29,9 +29,12 @@ export default function GameSetupPage({ params }: { params: { id: string } }) {
     { key: "places", label: "Places", icon: MapPin },
     { key: "jobs", label: "Jobs", icon: Briefcase },
     { key: "animals", label: "Animals", icon: PawPrint },
-    { key: "objects", label: "Everyday", icon: Package },
-    { key: "food", label: "Food", icon: Lock, locked: true },
-    { key: "countries", label: "Countries", icon: Lock, locked: true },
+    { key: "objects", label: "Everyday objects", icon: Package },
+    { key: "food", label: "Food", icon: UtensilsCrossed, locked: true },
+    { key: "countries", label: "Countries", icon: Globe, locked: true },
+    { key: "bodyParts", label: "Body parts", icon: Hand, locked: true },
+    { key: "sports", label: "Sports", icon: Trophy, locked: true },
+    { key: "movies", label: "Movies", icon: Film, locked: true },
   ];
 
   function toggleCategory(key: CategoryKey, locked?: boolean) {
@@ -104,26 +107,27 @@ export default function GameSetupPage({ params }: { params: { id: string } }) {
 
   return (
     <MobileShell>
-      <div className="flex-1 px-4 pt-6 pb-24 flex flex-col min-h-0">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => router.push(`/games/${game.id}/players`)}
-            className="h-10 w-10 rounded-2xl border shadow-sm flex items-center justify-center hover:opacity-90 border-zinc-800 bg-zinc-900/50"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div className="h-10 w-10" aria-hidden="true" />
-        </div>
+      <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 min-w-0 overflow-auto min-h-0 px-4 pt-6 pb-24 hide-scrollbar">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => router.push(`/games/${game.id}/players`)}
+              className="h-10 w-10 rounded-2xl border shadow-sm flex items-center justify-center hover:opacity-90 border-zinc-800 bg-zinc-900/50"
+              aria-label="Back"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div className="h-10 w-10" aria-hidden="true" />
+          </div>
 
-        <div className="mt-6">
-          <div className="text-2xl font-semibold leading-tight">{game.title}</div>
-          <div className="mt-1 text-xl text-zinc-300">Category</div>
-        </div>
+          <div className="mt-6">
+            <div className="text-2xl font-semibold leading-tight">{game.title}</div>
+            <div className="mt-1 text-xl text-zinc-300">Category</div>
+          </div>
 
-        <div className="mt-4 -mx-4 px-4 overflow-x-auto hide-scrollbar">
-          <div className="flex gap-3">
+          <div className="mt-4 -mx-4 px-4 min-w-0 overflow-x-auto overflow-y-hidden hide-scrollbar touch-pan-x">
+            <div className="flex gap-3 w-max flex-nowrap">
             {categories.map((c) => {
               const active = settings.selectedCategories.includes(c.key) && !c.locked;
               const Icon = c.icon;
@@ -157,10 +161,10 @@ export default function GameSetupPage({ params }: { params: { id: string } }) {
                 </button>
               );
             })}
+            </div>
           </div>
-        </div>
 
-        <div className="mt-6 text-xl text-zinc-300">Adjust game settings</div>
+          <div className="mt-6 text-xl text-zinc-300">Adjust game settings</div>
 
         <div className="mt-3 space-y-2">
           <div className="rounded-2xl border px-4 py-3 bg-zinc-900/60 border-zinc-800">
@@ -279,13 +283,14 @@ export default function GameSetupPage({ params }: { params: { id: string } }) {
             onToggle={() => toggleAdvanced("assistants")}
           />
         </div>
+        </div>
       </div>
 
       <div className="absolute left-0 right-0 bottom-0 backdrop-blur bg-zinc-950/80">
         <div className="px-4 py-4">
           <Button
             className="w-full rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
-            onClick={onStart}
+            onClick={() => router.push(`/games/${game.id}/play`)}
           >
             Start game
           </Button>
