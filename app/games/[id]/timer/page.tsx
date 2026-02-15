@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getGame } from "@/lib/games";
 import { MobileShell } from "@/components/mobile-shell";
 import { Button } from "@/components/ui/button";
+import { ExitConfirmModal } from "@/components/exit-confirm-modal";
 import { useGameStore } from "@/components/game-store";
 
 const SIZE = 200;
@@ -28,6 +29,7 @@ export default function TimerPage({ params }: { params: { id: string } }) {
   const totalSeconds = getSettings(params.id).lengthMin * 60;
   const [remainingSeconds, setRemainingSeconds] = useState(totalSeconds);
   const [isPaused, setIsPaused] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function TimerPage({ params }: { params: { id: string } }) {
         <div className="flex items-center justify-between">
           <button
             type="button"
-            onClick={() => router.push(`/games/${game.id}/play`)}
+            onClick={() => setShowExitConfirm(true)}
             className="h-10 w-10 rounded-2xl border shadow-sm flex items-center justify-center hover:opacity-90 border-zinc-800 bg-zinc-900/50"
             aria-label="Back"
           >
@@ -158,6 +160,14 @@ export default function TimerPage({ params }: { params: { id: string } }) {
           )}
         </div>
       </div>
+      <ExitConfirmModal
+        open={showExitConfirm}
+        onClose={() => setShowExitConfirm(false)}
+        onConfirm={() => {
+          setShowExitConfirm(false);
+          router.push(`/games/${game.id}/setup`);
+        }}
+      />
     </MobileShell>
   );
 }

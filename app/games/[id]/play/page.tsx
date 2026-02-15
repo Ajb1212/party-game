@@ -6,68 +6,13 @@ import { getGame } from "@/lib/games";
 import { MobileShell } from "@/components/mobile-shell";
 import { Button } from "@/components/ui/button";
 import { useGameStore } from "@/components/game-store";
+import { ExitConfirmModal } from "@/components/exit-confirm-modal";
 import type { RoundState } from "@/lib/types";
 
 const REVEAL_THRESHOLD_RATIO = 0.4;
 const DROP_GRAVITY = 3800;       // px/s² — heavy fall, fast drop
 const DROP_RESTITUTION = 0.52;   // low = few bounces, quick settle
 const DROP_VEL_THRESHOLD = 18;   // px/s — stop when slower than this
-
-function ExitConfirmModal({
-  open,
-  onClose,
-  onConfirm,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[200] flex items-end justify-center pointer-events-auto">
-      <button
-        type="button"
-        aria-label="Close"
-        className="exit-sheet-backdrop absolute inset-0 bg-zinc-950/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div
-        className="exit-sheet-panel relative w-full max-w-md rounded-t-3xl bg-zinc-900 border border-b-0 border-zinc-800 shadow-2xl flex flex-col max-h-[50vh] min-h-[200px]"
-        style={{ height: "50vh" }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="exit-modal-title"
-        aria-describedby="exit-modal-desc"
-      >
-        <div className="flex-1 px-6 py-6 flex flex-col justify-center gap-6">
-          <div>
-            <h2 id="exit-modal-title" className="text-xl font-semibold text-zinc-50">
-              Leave game?
-            </h2>
-            <p id="exit-modal-desc" className="mt-2 text-sm text-zinc-300">
-              Are you sure you want to leave? Your progress may be lost.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3">
-            <Button
-              className="w-full rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
-              onClick={onConfirm}
-            >
-              Leave
-            </Button>
-            <Button
-              type="button"
-              className="w-full rounded-2xl border border-zinc-700 bg-transparent text-zinc-100 hover:bg-zinc-800"
-              onClick={onClose}
-            >
-              Stay
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function GamePlayPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -112,9 +57,16 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
     ? currentRound.imposterIndices.includes(currentRound.currentPlayerIndex)
     : false;
   const revealed = currentRound?.revealed ?? false;
+  const isLastPlayer = currentRound ? currentRound.currentPlayerIndex === players.length - 1 : false;
 
   roundRef.current = currentRound ?? null;
   gameIdRef.current = game.id;
+
+  useEffect(() => {
+    if (currentRound?.allRevealed && game) {
+      router.replace(`/games/${game.id}/timer`);
+    }
+  }, [currentRound?.allRevealed, game?.id, router]);
 
   useEffect(() => {
     if (players.length === 0 || round) return;
@@ -272,34 +224,9 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
   if (currentRound.allRevealed) {
     return (
       <MobileShell>
-        <div className="flex-1 px-4 pt-6 pb-8 flex flex-col min-h-0">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={openExitConfirm}
-              className="h-10 w-10 rounded-2xl border shadow-sm flex items-center justify-center hover:opacity-90 border-zinc-800 bg-zinc-900/50"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div className="text-lg font-semibold">{game.title}</div>
-            <div className="h-10 w-10" aria-hidden="true" />
-          </div>
-          <div className="flex-1 flex flex-col items-center justify-center min-h-0 py-6">
-            <p className="text-zinc-400 text-center">Everyone has seen their card.</p>
-            <Button
-              className="mt-6 w-full max-w-sm rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
-              onClick={() => router.push(`/games/${game.id}/timer`)}
-            >
-              Start Game
-            </Button>
-          </div>
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-zinc-400">Starting game…</p>
         </div>
-        <ExitConfirmModal
-          open={showExitConfirm}
-          onClose={closeExitConfirm}
-          onConfirm={confirmExit}
-        />
       </MobileShell>
     );
   }
@@ -361,9 +288,16 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
           {revealed ? (
             <Button
               className="mt-6 w-full max-w-sm rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
-              onClick={passToNext}
+              onClick={() => {
+                if (isLastPlayer) {
+                  setRoundForGame(game.id, { ...currentRound, allRevealed: true });
+                  router.push(`/games/${game.id}/timer`);
+                } else {
+                  passToNext();
+                }
+              }}
             >
-              Pass to next
+              {isLastPlayer ? "Start game" : "Pass to next"}
             </Button>
           ) : null}
         </div>
