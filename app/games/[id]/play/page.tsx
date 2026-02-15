@@ -24,6 +24,7 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
   const [isDropping, setIsDropping] = useState(false);
   const [dropFromY, setDropFromY] = useState(0);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [coverReachedTop, setCoverReachedTop] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const activePointerIdRef = useRef<number | null>(null);
@@ -36,9 +37,11 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
   const setDragYStateRef = useRef(setDragY);
   const setIsDroppingRef = useRef(setIsDropping);
   const setDropFromYRef = useRef(setDropFromY);
+  const setCoverReachedTopRef = useRef(setCoverReachedTop);
   setDragYStateRef.current = setDragY;
   setIsDroppingRef.current = setIsDropping;
   setDropFromYRef.current = setDropFromY;
+  setCoverReachedTopRef.current = setCoverReachedTop;
 
   setRoundForGameRef.current = setRoundForGame;
   dragYRef.current = dragY;
@@ -58,6 +61,8 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
     : false;
   const revealed = currentRound?.revealed ?? false;
   const isLastPlayer = currentRound ? currentRound.currentPlayerIndex === players.length - 1 : false;
+
+  const showPassButton = revealed || coverReachedTop;
 
   roundRef.current = currentRound ?? null;
   gameIdRef.current = game.id;
@@ -106,6 +111,7 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
       if (posRef.current >= 0 && Math.abs(velRef.current) < DROP_VEL_THRESHOLD) {
         setDragY(0);
         setIsDroppingRef.current(false);
+        setCoverReachedTopRef.current(false);
         return;
       }
       rafId = requestAnimationFrame(step);
@@ -125,6 +131,7 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
       const next = Math.max(maxDrag, Math.min(0, dragStartOffsetRef.current + delta));
       dragYRef.current = next;
       setDragY(next);
+      if (next <= maxDrag) setCoverReachedTopRef.current(true);
     }
 
     function onUp(e: PointerEvent) {
@@ -152,6 +159,7 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
         setIsDroppingRef.current(true);
       } else {
         setDragYStateRef.current(0);
+        setCoverReachedTopRef.current(false);
       }
     }
 
@@ -179,6 +187,7 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
     const nextIndex = (currentRound.currentPlayerIndex + 1) % players.length;
     const wasLastPlayer = currentRound.currentPlayerIndex === players.length - 1;
     setDragY(0);
+    setCoverReachedTop(false);
     setRoundForGame(game.id, {
       ...currentRound,
       currentPlayerIndex: nextIndex,
@@ -287,7 +296,7 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
             </div>
           </div>
 
-          {revealed ? (
+          {showPassButton ? (
             <Button
               className="mt-6 w-full max-w-sm rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
               onClick={() => {
