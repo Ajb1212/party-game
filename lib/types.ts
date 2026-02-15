@@ -48,4 +48,5 @@ export type RoundState = {
   imposterIndices: number[];
   currentPlayerIndex: number;
   revealed: boolean;
+  allRevealed?: boolean;
 };

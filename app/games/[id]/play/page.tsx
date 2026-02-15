@@ -168,11 +168,13 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
   function passToNext() {
     if (!game || !currentRound) return;
     const nextIndex = (currentRound.currentPlayerIndex + 1) % players.length;
+    const wasLastPlayer = currentRound.currentPlayerIndex === players.length - 1;
     setDragY(0);
     setRoundForGame(game.id, {
       ...currentRound,
       currentPlayerIndex: nextIndex,
       revealed: false,
+      allRevealed: wasLastPlayer ? true : currentRound.allRevealed,
     });
   }
 
@@ -197,6 +199,36 @@ export default function GamePlayPage({ params }: { params: { id: string } }) {
       <MobileShell>
         <div className="flex-1 px-4 pt-6 flex flex-col items-center justify-center">
           <p className="text-zinc-400">Starting round…</p>
+        </div>
+      </MobileShell>
+    );
+  }
+
+  if (currentRound.allRevealed) {
+    return (
+      <MobileShell>
+        <div className="flex-1 px-4 pt-6 pb-8 flex flex-col min-h-0">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => router.push(`/games/${game.id}/setup`)}
+              className="h-10 w-10 rounded-2xl border shadow-sm flex items-center justify-center hover:opacity-90 border-zinc-800 bg-zinc-900/50"
+              aria-label="Back"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div className="text-lg font-semibold">{game.title}</div>
+            <div className="h-10 w-10" aria-hidden="true" />
+          </div>
+          <div className="flex-1 flex flex-col items-center justify-center min-h-0 py-6">
+            <p className="text-zinc-400 text-center">Everyone has seen their card.</p>
+            <Button
+              className="mt-6 w-full max-w-sm rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
+              onClick={() => router.push(`/games/${game.id}/timer`)}
+            >
+              Start Game
+            </Button>
+          </div>
         </div>
       </MobileShell>
     );
