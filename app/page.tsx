@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlignJustify, LayoutGrid, LogIn, Settings, Star, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { GAMES } from "@/lib/games";
@@ -12,20 +12,11 @@ import { Toggle } from "@/components/ui/toggle";
 const HIDE_SCROLLBAR =
   "hide-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]";
 
-function PagedGameCard({
-  game,
-  onOpen,
-  dots,
-}: {
-  game: Game;
-  onOpen: () => void;
-  dots: { totalPages: number; pageIndex: number; onPageChange: (i: number) => void };
-}) {
-  const totalPages = typeof dots.totalPages === "number" ? dots.totalPages : 0;
-  const pageIndex = typeof dots.pageIndex === "number" ? dots.pageIndex : 0;
+const SWIPE_THRESHOLD_PX = 50;
 
+function SingleGameCard({ game, onOpen }: { game: Game; onOpen: () => void }) {
   return (
-    <Card className="h-full rounded-3xl shadow-md bg-zinc-900/60 border-zinc-800 overflow-hidden">
+    <Card className="h-full w-full flex-shrink-0 rounded-3xl shadow-md bg-zinc-900/60 border-zinc-800 overflow-hidden">
       <div
         role="button"
         tabIndex={0}
@@ -48,38 +39,53 @@ function PagedGameCard({
             <p className="mt-2 text-sm text-zinc-200/90 line-clamp-4">{game.description}</p>
           </div>
 
-          <div className="space-y-3">
-            {totalPages > 1 ? (
-              <div className="flex items-center justify-center gap-2" aria-label="Pagination">
-                {Array.from({ length: totalPages }).map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      dots.onPageChange(i);
-                    }}
-                    className={
-                      "h-2.5 w-2.5 rounded-full transition " +
-                      (i === pageIndex ? "bg-zinc-50" : "bg-zinc-50/25 hover:bg-zinc-50/45")
-                    }
-                    aria-label={`Go to game ${i + 1}`}
-                  />
-                ))}
-              </div>
-            ) : null}
-
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 text-sm text-zinc-100">
-                <Users className="h-4 w-4" />
-                <span className="font-medium">{game.playersLabel}</span>
-              </div>
+          <div className="flex items-center justify-between">
+            <div className="inline-flex items-center gap-2 text-sm text-zinc-100">
+              <Users className="h-4 w-4" />
+              <span className="font-medium">{game.playersLabel}</span>
             </div>
           </div>
         </div>
       </div>
     </Card>
+  );
+}
+
+function PageDots({
+  totalPages,
+  pageIndex,
+  onPageChange,
+}: {
+  totalPages: number;
+  pageIndex: number;
+  onPageChange: (i: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-center gap-2" aria-label="Pagination">
+      {Array.from({ length: totalPages }).map((_, i) => {
+        const isActive = i === pageIndex;
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onPageChange(i);
+            }}
+            className={
+              "rounded-full transition-all duration-300 ease-out " +
+              (isActive
+                ? "h-2.5 w-6 bg-zinc-50"
+                : "h-2.5 w-2.5 bg-zinc-50/25 hover:bg-zinc-50/45")
+            }
+            aria-label={`Go to game ${i + 1}`}
+            aria-current={isActive ? "true" : undefined}
+          />
+        );
+      })}
+    </div>
   );
 }
 
@@ -89,6 +95,11 @@ export default function HomePage() {
   const [view, setView] = useState<"paged" | "grid">("paged");
   const [tag, setTag] = useState<GameTag>("party");
   const [pageIndex, setPageIndex] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pointerStartRef = useRef<{ x: number; page: number } | null>(null);
+  const didSwipeRef = useRef(false);
 
   const filtered = useMemo(() => {
     const byTag = GAMES.filter((g) => g.tag === tag);
@@ -96,12 +107,64 @@ export default function HomePage() {
   }, [onlyStarred, tag]);
 
   const totalPages = Math.max(1, filtered.length);
+  const clampedPageIndex = Math.min(Math.max(0, pageIndex), totalPages - 1);
 
   useEffect(() => {
     setPageIndex(0);
   }, [tag, onlyStarred]);
 
-  const current = filtered[Math.min(pageIndex, filtered.length - 1)] || filtered[0];
+  const goToPage = useCallback((nextIndex: number) => {
+    setPageIndex((i) => Math.max(0, Math.min(totalPages - 1, nextIndex)));
+  }, [totalPages]);
+
+  const onCardOpen = useCallback((game: Game) => {
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false;
+      return;
+    }
+    router.push(`/games/${game.id}`);
+  }, [router]);
+
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+    if (view !== "paged" || totalPages <= 1) return;
+    pointerStartRef.current = { x: e.clientX, page: pageIndex };
+    setIsDragging(true);
+    setDragOffset(0);
+    didSwipeRef.current = false;
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  }, [view, totalPages, pageIndex]);
+
+  const handlePointerMove = useCallback((e: React.PointerEvent) => {
+    if (!pointerStartRef.current || !containerRef.current) return;
+    const deltaX = e.clientX - pointerStartRef.current.x;
+    const width = containerRef.current.offsetWidth;
+    const maxDrag = width * 0.4;
+    setDragOffset(Math.max(-maxDrag, Math.min(maxDrag, deltaX)));
+  }, []);
+
+  const handlePointerUp = useCallback(() => {
+    if (!pointerStartRef.current) return;
+    const deltaX = dragOffset;
+    if (Math.abs(deltaX) >= SWIPE_THRESHOLD_PX) {
+      didSwipeRef.current = true;
+      if (deltaX < 0 && pageIndex < totalPages - 1) {
+        goToPage(pageIndex + 1);
+      } else if (deltaX > 0 && pageIndex > 0) {
+        goToPage(pageIndex - 1);
+      }
+    }
+    pointerStartRef.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
+  }, [dragOffset, pageIndex, totalPages, goToPage]);
+
+  const slidePercent = totalPages > 0 ? (clampedPageIndex / totalPages) * 100 : 0;
+  const slideStyle = {
+    transform: isDragging
+      ? `translateX(calc(-${slidePercent}% + ${dragOffset}px))`
+      : `translateX(-${slidePercent}%)`,
+    transition: isDragging ? "none" : "transform 0.35s cubic-bezier(0.32, 0.72, 0, 1)",
+  };
 
   return (
     <MobileShell>
@@ -158,20 +221,42 @@ export default function HomePage() {
 
         <div className="mt-4 flex-1 min-h-0">
           {view === "paged" ? (
-            <div className="h-full">
-              {current ? (
-                <PagedGameCard
-                  game={current}
-                  onOpen={() => router.push(`/games/${current.id}`)}
-                  dots={{
-                    totalPages,
-                    pageIndex: Math.min(pageIndex, totalPages - 1),
-                    onPageChange: (i) => setPageIndex(i),
-                  }}
-                />
-              ) : (
-                <div className="h-full rounded-3xl border border-zinc-800 bg-zinc-900/40 flex items-center justify-center text-zinc-300">
-                  No games
+            <div className="h-full flex flex-col">
+              <div
+                ref={containerRef}
+                className="relative flex-1 min-h-0 overflow-hidden touch-none"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerLeave={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+              >
+                {filtered.length === 0 ? (
+                  <div className="h-full rounded-3xl border border-zinc-800 bg-zinc-900/40 flex items-center justify-center text-zinc-300">
+                    No games
+                  </div>
+                ) : (
+                  <div
+                    className="absolute inset-0 flex"
+                    style={{ ...slideStyle, width: `${totalPages * 100}%` }}
+                  >
+                    {filtered.map((g) => (
+                      <div key={g.id} className="flex-none" style={{ width: `${100 / totalPages}%` }}>
+                        <div className="h-full px-0.5">
+                          <SingleGameCard game={g} onOpen={() => onCardOpen(g)} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {filtered.length > 0 && (
+                <div className="flex justify-center pt-3 pb-1">
+                  <PageDots
+                    totalPages={totalPages}
+                    pageIndex={clampedPageIndex}
+                    onPageChange={goToPage}
+                  />
                 </div>
               )}
             </div>
@@ -180,11 +265,7 @@ export default function HomePage() {
               <div className="grid grid-cols-2 gap-3">
                 {filtered.map((g) => (
                   <div key={g.id} className="h-44">
-                    <PagedGameCard
-                      game={g}
-                      onOpen={() => router.push(`/games/${g.id}`)}
-                      dots={{ totalPages: 1, pageIndex: 0, onPageChange: () => {} }}
-                    />
+                    <SingleGameCard game={g} onOpen={() => router.push(`/games/${g.id}`)} />
                   </div>
                 ))}
               </div>
