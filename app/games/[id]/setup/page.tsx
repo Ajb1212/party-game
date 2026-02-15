@@ -11,7 +11,7 @@ import { useGameStore } from "@/components/game-store";
 export default function GameSetupPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const game = getGame(params.id);
-  const { getSettings, setSettingsForGame } = useGameStore();
+  const { getSettings, setSettingsForGame, setRoundForGame } = useGameStore();
 
   if (!game) return <MobileShell><div className="p-6">Game not found</div></MobileShell>;
 
@@ -290,7 +290,10 @@ export default function GameSetupPage({ params }: { params: { id: string } }) {
         <div className="px-4 py-4">
           <Button
             className="w-full rounded-2xl bg-zinc-50 text-zinc-950 hover:bg-zinc-200"
-            onClick={() => router.push(`/games/${game.id}/play`)}
+            onClick={() => {
+              setRoundForGame(game.id, null);
+              router.push(`/games/${game.id}/play`);
+            }}
           >
             Start game
           </Button>
